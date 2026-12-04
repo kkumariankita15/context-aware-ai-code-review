@@ -1,13 +1,13 @@
 # Context-Aware AI Code Review Platform
 
-A runnable demo of a multi-agent code review platform: **Python + FastAPI backend, Angular 19 frontend, PostgreSQL persistence, project knowledge ingestion, GitHub PR integration, and optional OpenAI-powered contextual review.**
+A runnable demo of a multi-agent code review platform: **Python + FastAPI backend, Angular 19 frontend, PostgreSQL persistence, project knowledge ingestion, GitHub PR integration, and optional OpenAI- or Ollama-powered contextual review.**
 
 > This is a demo/reference implementation, not a production security scanner. Findings are advisory. Human review remains required.
 
 ## 1. What is included
 
 - **Specialist agents:** Security, Architecture, Standards, and Code Quality agents run independently against added diff lines.
-- **Optional AI context agent:** when `OPENAI_API_KEY` is configured, an LLM reviews the diff using retrieved project guidance and contributes additional findings.
+- **Optional AI context agent:** select OpenAI or Ollama with `LLM_PROVIDER`; the LLM reviews the diff using retrieved project guidance and contributes additional findings.
 - **Knowledge base:** upload architecture notes, coding conventions, ESLint/Sonar rules, design-system docs, approved component notes, and prior review feedback. Files can also be placed in `backend/knowledge/`.
 - **GitHub PR integration:** fetch a PR diff using a GitHub token; optionally publish the review findings with an additional comment from the review results. A webhook endpoint supports `opened`, `synchronize`, and `reopened` events.
 - **Dashboard:** a multi-page workspace for metrics, reviews, review history, knowledge sources, and appearance customization.
@@ -27,7 +27,8 @@ search.
 - Node.js 20+ (22 recommended) and npm
 - Git (optional, for producing diffs)
 - GitHub Personal Access Token (optional; repository Pull Requests read permission, Issues write permission only if posting comments)
-- OpenAI API key (optional)
+- OpenAI API key (optional; required when `LLM_PROVIDER=openai`)
+- Ollama server and a pulled model (optional; required when `LLM_PROVIDER=ollama`)
 
 ## 4. Run locally
 
@@ -74,10 +75,22 @@ GITHUB_TOKEN=github_pat_xxx
 GITHUB_WEBHOOK_SECRET=your-webhook-secret
 OPENAI_API_KEY=sk-xxx
 OPENAI_MODEL=gpt-4o-mini
+LLM_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434/v1
+OLLAMA_API_KEY=ollama
+OLLAMA_MODEL=llama3.2:latest
 CORS_ORIGINS=http://localhost:4200
 ```
 
 Restart the backend after changing `.env`.
+
+The example configuration selects Ollama. Ensure the model is available (for
+example, `ollama pull llama3.2`) and keep `OLLAMA_BASE_URL` at
+`http://localhost:11434/v1`. Local Ollama does not require an API key; the
+default `OLLAMA_API_KEY=ollama` is a placeholder required by the OpenAI client.
+To switch to OpenAI, set `LLM_PROVIDER=openai`; its API key and model settings
+remain available. For Ollama-hosted services, set the API key and base URL
+supplied by that service.
 
 ### Analyze a GitHub PR
 
@@ -167,5 +180,5 @@ Before production use:
 - **Dashboard says API offline:** make sure FastAPI is running on port 8000; check `/api/health`.
 - **CORS error:** set `CORS_ORIGINS` to the Angular origin and restart backend.
 - **GitHub 401/403:** check token, repository access, and permissions.
-- **No LLM findings:** configure `OPENAI_API_KEY`; without it, the deterministic agents still work.
+- **No LLM findings:** check `LLM_PROVIDER`; OpenAI requires `OPENAI_API_KEY`, while Ollama requires a running server and an available `OLLAMA_MODEL`. Deterministic agents still work without an LLM.
 - **Knowledge source not appearing:** upload a UTF-8 text file or restart after placing a supported file in `backend/knowledge/`.

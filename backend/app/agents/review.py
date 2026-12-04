@@ -20,7 +20,8 @@ def run_review(diff: str) -> tuple[list[Finding], int, str, list[dict[str, Any]]
     findings: list[Finding] = []
     for agent in agents:
         findings.extend(agent.run(lines, context))
-    findings.extend(optional_llm_review(diff, context))
+    llm_findings, llm_completed = optional_llm_review(diff, context)
+    findings.extend(llm_findings)
 
     # Keep one finding for each rule and source location.
     unique = {}
@@ -36,8 +37,19 @@ def run_review(diff: str) -> tuple[list[Finding], int, str, list[dict[str, Any]]
     penalty = sum(weights.get(item["severity"], 0) for item in findings)
     score = max(0, 100 - penalty)
     summary = (
-        f"Analyzed {len(lines)} added lines with {len(agents)} specialist agents"
-        + (" and the optional AI context agent" if settings.openai_api_key else "")
-        + f". Found {len(findings)} actionable or informational observations."
+        f"Analyzed {len(lines)} added lines with {len(agents)} specialist agents. "
+        f"Found {len(findings)} actionable or informational observations."
     )
+    if llm_completed:
+        model = (
+            settings.ollama_model
+            if settings.llm_provider == "ollama"
+            else settings.openai_model
+        )
+        summary += f" LLM review completed with {settings.llm_provider} ({model})."
+    elif settings.llm_enabled:
+        summary += (
+            f" The configured {settings.llm_provider} LLM review did not complete; "
+            "only specialist-agent findings are included."
+        )
     return findings, score, summary, context

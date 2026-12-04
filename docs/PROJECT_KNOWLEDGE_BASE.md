@@ -10,8 +10,8 @@ or security guarantee.
 The application accepts either a unified diff or a GitHub pull request, reviews
 the added code, and presents findings in an Angular dashboard. Reviews and
 knowledge documents are stored in PostgreSQL. Four deterministic specialist
-agents run for every review; an additional OpenAI-powered agent runs only when
-`OPENAI_API_KEY` is configured.
+agents run for every review; an additional OpenAI- or Ollama-powered context
+agent runs when its provider is enabled through `LLM_PROVIDER`.
 
 The agents are heuristic reviewers, not compilers or comprehensive security
 scanners. Their output is advisory and should be checked by a human.
@@ -85,7 +85,7 @@ The backend is a Python 3.12-compatible FastAPI application in
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/health` | Reports API status and whether GitHub/OpenAI credentials are configured |
+| `GET` | `/api/health` | Reports API status, LLM enabled state and selected provider/model, and GitHub enabled state |
 | `POST` | `/api/reviews/analyze` | Analyze a supplied diff and save the review |
 | `GET` | `/api/reviews` | List saved reviews (default limit 50, capped at 200) |
 | `GET` | `/api/reviews/{review_id}` | Retrieve a saved review |
@@ -126,9 +126,12 @@ access control in the current API.
 - **GitHub:** `GITHUB_TOKEN` is required to fetch PR diffs and post comments.
   The webhook checks `X-Hub-Signature-256` when `GITHUB_WEBHOOK_SECRET` is set.
   A webhook run saves the review but does not post a comment.
-- **OpenAI:** `OPENAI_API_KEY` enables the optional context agent;
-  `OPENAI_MODEL` selects the model. If the key is absent, the deterministic
-  agents still run.
+- **LLM provider:** `LLM_PROVIDER` selects `openai` (application fallback) or
+  `ollama` (selected in the sample `.env`).
+  OpenAI uses `OPENAI_API_KEY` and `OPENAI_MODEL`. Ollama uses
+  `OLLAMA_BASE_URL`, `OLLAMA_API_KEY`, and `OLLAMA_MODEL`; for a local server,
+  the default URL is `http://localhost:11434/v1` and the API key is a placeholder.
+  The deterministic agents still run if the selected provider is unavailable.
 - **CORS:** `CORS_ORIGINS` is a comma-separated origin list. The frontend's
   current API base URL is hard-coded as `http://localhost:8000/api` in
   [`review.service.ts`](../frontend/src/app/review.service.ts).
@@ -189,8 +192,8 @@ and their data flows.
 - The application has no user authentication or authorization.
 - A GitHub webhook secret is optional in the current implementation; configure
   it before exposing the endpoint.
-- The OpenAI call receives source diff and retrieved context, so configure it
-  only when that data-sharing behavior is acceptable.
+- The configured LLM receives source diff and retrieved context, so enable a
+  provider only when that data-sharing behavior is acceptable.
 - The current deployment is a learning/demo reference. Add access control,
   tenant isolation, operational safeguards, and automated tests before using it
   for sensitive production workloads.
