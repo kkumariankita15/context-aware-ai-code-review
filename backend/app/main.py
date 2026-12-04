@@ -188,7 +188,13 @@ def health():
 
     return {
         "status": "ok",
-        "llm_enabled": bool(settings.openai_api_key),
+        "llm_enabled": settings.llm_enabled,
+        "llm_provider": settings.llm_provider,
+        "llm_model": (
+            settings.ollama_model
+            if settings.llm_provider == "ollama"
+            else settings.openai_model
+        ),
         "github_enabled": bool(settings.github_token)
     }
 

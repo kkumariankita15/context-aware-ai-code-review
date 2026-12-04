@@ -40,6 +40,26 @@ class Settings:
         "gpt-4o-mini"
     )
 
+    llm_provider = os.getenv(
+        "LLM_PROVIDER",
+        "openai"
+    ).strip().lower()
+
+    ollama_base_url = os.getenv(
+        "OLLAMA_BASE_URL",
+        "http://localhost:11434/v1"
+    )
+
+    ollama_api_key = os.getenv(
+        "OLLAMA_API_KEY",
+        "ollama"
+    )
+
+    ollama_model = os.getenv(
+        "OLLAMA_MODEL",
+        "llama3.2"
+    )
+
     cors_origins = [
         x.strip()
         for x in os.getenv(
@@ -47,6 +67,14 @@ class Settings:
             "http://localhost:4200"
         ).split(",")
     ]
+
+    @property
+    def llm_enabled(self) -> bool:
+        if self.llm_provider == "openai":
+            return bool(self.openai_api_key)
+        if self.llm_provider == "ollama":
+            return bool(self.ollama_base_url and self.ollama_model)
+        raise ValueError("LLM_PROVIDER must be either 'openai' or 'ollama'.")
 
 
 settings = Settings()
